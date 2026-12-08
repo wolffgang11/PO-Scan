@@ -1,0 +1,30 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack source
+        run: rm -rf src && mkdir src && unzip -q po-scan-src.zip -d src
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Build
+        working-directory: src/android
+        run: gradle assembleRelease -PversionCode=${{ github.run_number }} --no-daemon
+      - run: cp src/android/app/build/outputs/apk/release/app-release.apk PO-Scan.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: PO Scan build ${{ github.run_number }}
+          files: PO-Scan.apk
+          make_latest: true
